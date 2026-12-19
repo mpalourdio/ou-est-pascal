@@ -4,9 +4,7 @@ Un petit jeu 3D à la première personne, dans le navigateur. Jean-Luc Mélencho
 
 ## Jouer
 
-Ouvrez `index.html` dans un navigateur récent, puis cliquez sur « Entrer ».
-
-Il n'y a rien à installer et aucun serveur à lancer. Une connexion Internet est nécessaire : Three.js est chargé depuis un CDN.
+Sur votre PC, allez [ici](https://mpalourdio.github.io/ou-est-pascal/)
 
 ## Commandes
 
@@ -36,4 +34,4 @@ Pour modifier le jeu, voir [CLAUDE.md](CLAUDE.md) : contraintes, plan du code et
 
 ## Avertissement
 
-Ceci est une fiction satirique et bienveillante. La maison, les situations et les dialogues sont inventés, même si quelques répliques s'inspirent de phrases réelles. Les personnes représentées n'ont ni participé au jeu ni approuvé son contenu.
+Ceci est une fiction satirique et bienveillante. La maison, les situations et les dialogues sont inventés, même si quelques répliques s'inspirent de phrases réelles. Les personnes représentées n'ont ni participé au jeu ni approuvé son contenu (c'est faux).
