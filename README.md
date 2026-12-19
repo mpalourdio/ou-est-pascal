@@ -30,7 +30,7 @@ Fouillez partout : beaucoup d'objets peuvent être examinés.
 
 ## Technique
 
-Tout tient dans `index.html` : HTML, CSS et JavaScript, avec [Three.js](https://threejs.org/) 0.170.0. Le projet ne contient aucune image, aucun modèle 3D et aucun fichier son : la maison, les personnages, les textures et les bruitages sont générés par le code.
+Tout tient dans `index.html` : HTML, CSS et JavaScript, avec [Three.js](https://threejs.org/) 0.170.0. Le jeu n'utilise aucune image, aucun modèle 3D et aucun fichier son : la maison, les personnages, les textures et les bruitages sont générés par le code.
 
 Pour modifier le jeu, voir [CLAUDE.md](CLAUDE.md) : contraintes, plan du code et vérifications à faire.
 

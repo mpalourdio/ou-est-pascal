@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
 
       - name: Make dist
-        run: mkdir dist && cp index.html dist/index.html
+        run: mkdir dist && cp index.html preview.jpg dist/
 
       - name: Deploy
         uses: JamesIves/github-pages-deploy-action@v4
