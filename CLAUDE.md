@@ -59,6 +59,7 @@ Sections of the script are marked `// ---------- Name ----------`, in this order
 - Characters: an entry in `LOOKS` (face, hair, clothes, build), then `npc(name, x, z, rotation, seat, look, speech)`. Setting `pose(time, dx, dz)` on the returned object replaces the default "turn towards the player" behaviour and allows custom animation.
 - `mugshot(look, background, sepia)` renders a character to a canvas, for posters.
 - Dialogs: `talk(speaker, lines, onEnd, choices)`; `choices` is a list of two `{ label, action }`, picked by click or keys 1 and 2. `debate(turns, onEnd)` chains speakers.
+- Touch: when the main pointer is coarse, `body` gets the `touch` class, which switches the layout (joystick, compact counter instead of the lists, `.touch-only` / `.mouse-only` texts). Left half of the screen walks (`stick`), right half looks (`look`). Use `onTap()` rather than a `click` listener for anything pressed during the game: no click is fired while another finger holds the joystick.
 
 ## Checking a change
 
@@ -66,4 +67,5 @@ Open the game and look at the result up close, then check that:
 
 - the browser console shows no error;
 - the new object or character does not block a path and neighbours can still be reached;
-- the quest can still be completed up to the end screen.
+- the quest can still be completed up to the end screen;
+- if the interface or the controls changed, both the mouse and the touch versions still work.

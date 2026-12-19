@@ -51,6 +51,33 @@
   .screen button { font: inherit; font-size: 19px; font-weight: bold; color: #fff; background: #c9302c; border: 3px solid #2b2233; border-radius: 12px; padding: 10px 28px; cursor: pointer; }
   .screen button:hover, .screen button:focus-visible { background: #a82420; }
   .screen button:disabled { background: #8b8291; cursor: wait; }
+
+  canvas { touch-action: none; }
+  #progress, #stick, #rotate, .touch-only { display: none; }
+  .touch { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  .touch .touch-only { display: revert; }
+  .touch .mouse-only, .touch #dialog kbd, .touch #prompt kbd { display: none; }
+  .touch #progress { display: block; position: fixed; left: 12px; top: 12px; padding: 8px 14px; font: inherit; font-size: 15px; font-weight: bold; color: inherit; touch-action: manipulation; }
+  .touch #room { right: 12px; top: 12px; padding: 8px 14px; font-size: 15px; }
+  .touch #quest, .touch #people { display: none; top: 62px; max-width: calc(50vw - 18px); padding: 8px 12px; font-size: 13px; }
+  .touch #quest { left: 12px; }
+  .touch #people { right: 12px; }
+  .touch #quest h2, .touch #people h2 { font-size: 14px; }
+  .touch #quest ul, .touch #people ul { line-height: 1.45; }
+  .touch #hud.lists #quest, .touch #hud.lists #people { display: block; }
+  .touch #prompt { padding: 12px 20px; max-width: calc(100vw - 24px); white-space: normal; text-align: center; font-weight: bold; color: #fff; background: #c9302c; pointer-events: auto; touch-action: none; }
+  .touch #dialog { bottom: 12px; min-height: 110px; padding: 12px 18px 28px; touch-action: manipulation; }
+  .touch #dialog p { font-size: 16px; }
+  .touch #choices button { padding: 10px 18px; }
+  .touch #stick { display: block; position: fixed; left: 90px; top: calc(100% - 90px); width: 110px; height: 110px; margin: -55px; border-radius: 50%; border: 3px solid rgba(43, 34, 51, .6); background: rgba(255, 250, 240, .35); opacity: .6; pointer-events: none; }
+  .touch #stick.held { opacity: 1; }
+  .touch #stick.run { border-color: #c9302c; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px; border-radius: 50%; background: #fffaf0; border: 3px solid #2b2233; }
+  #hud.hidden ~ #stick, #dialog:not(.hidden) ~ #stick { display: none; }
+  @media (orientation: portrait) {
+    .touch #rotate { display: block; position: fixed; left: 50%; top: 62px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); padding: 6px 14px; font-size: 14px; text-align: center; pointer-events: none; }
+    .touch #hud.lists #rotate { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -60,14 +87,19 @@
   <div id="people" class="panel"><h2 id="peopleTitle"></h2><ul id="peopleList"></ul></div>
   <div id="room" class="panel"></div>
   <div id="prompt" class="panel hidden"></div>
+  <button id="progress" class="panel" aria-expanded="false"></button>
+  <div id="rotate" class="panel">Tournez le téléphone, c'est plus confortable.</div>
 </div>
 <div id="toast" role="status"></div>
-<div id="dialog" class="panel hidden"><strong id="speaker"></strong><p id="line"></p><div id="choices"></div><small id="hint"><kbd>E</kbd> ou clic : suite</small></div>
+<div id="dialog" class="panel hidden"><strong id="speaker"></strong><p id="line"></p><div id="choices"></div><small id="hint"><span class="mouse-only"><kbd>E</kbd> ou clic : suite</span><span class="touch-only">Touchez pour continuer</span></small></div>
+<div id="stick"><div id="knob"></div></div>
 
 <div id="start" class="screen"><div class="panel">
   <h1>Où est passé Pascal ?</h1>
   <p>Jean-Luc a invité Pascal Praud à dîner pour un grand débat, notamment sur l'immigration. Mais Pascal a disparu quelque part dans la maison. Parlez à tout le monde, dans la maison comme dans le jardin, rassemblez les cinq indices et retrouvez-le !</p>
-  <p><kbd>Z</kbd> <kbd>Q</kbd> <kbd>S</kbd> <kbd>D</kbd> ou flèches : marcher · <kbd>Maj</kbd> : courir<br>
+  <p class="touch-only">Pouce gauche : marcher, et courir en poussant plus loin<br>
+     Pouce droit : regarder<br>Touchez le bouton rouge pour parler, prendre ou examiner</p>
+  <p class="mouse-only"><kbd>Z</kbd> <kbd>Q</kbd> <kbd>S</kbd> <kbd>D</kbd> ou flèches : marcher · <kbd>Maj</kbd> : courir<br>
      Souris : regarder · <kbd>E</kbd> : parler, prendre, examiner<br><kbd>Échap</kbd> : libérer la souris</p>
   <button id="play" disabled>Chargement…</button>
   <p class="note">Fiction satirique et bienveillante : la maison, les situations et les dialogues sont entièrement inventés. Les personnes représentées n'ont pas tenu ces propos (c'est faux).</p>
@@ -3366,6 +3398,7 @@ function toast(text) {
 function renderQuest() {
   $('questTitle').textContent = finale ? 'Pascal est retrouvé !' : `Retrouver Pascal Praud (${found.size}/${Object.keys(ITEMS).length} indices)`;
   $('peopleTitle').textContent = `Parler à tout le monde (${met.size}/${guests().length})`;
+  $('progress').textContent = `Indices ${found.size}/${Object.keys(ITEMS).length} · Rencontres ${met.size}/${guests().length}`;
   const row = (done, label) => {
     const li = document.createElement('li');
     li.textContent = `${done ? '✓' : '○'} ${label}`;
@@ -3390,7 +3423,7 @@ function offerChoices() {
     const button = document.createElement('button'), key = document.createElement('kbd');
     key.textContent = i + 1;
     button.append(key, ` ${label}`);
-    button.addEventListener('click', () => { choose(i); lockPointer(); });
+    onTap(button, () => { choose(i); lockPointer(); });
     return button;
   }));
   $('hint').classList.add('hidden');
@@ -3429,7 +3462,21 @@ let playing = false, yaw = 0, pitch = 0, dragging = false, target = null;
 const keys = new Set();
 camera.position.set(0, EYE_HEIGHT, 21);
 
+const touchScreen = matchMedia('(pointer: coarse)').matches;
+document.body.classList.toggle('touch', touchScreen);
+
+// Reacts on contact: browsers fire no click while another finger holds the joystick.
+function onTap(element, action) {
+  element.addEventListener('click', action);
+  element.addEventListener('touchstart', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    action();
+  }, { passive: false });
+}
+
 function lockPointer() {
+  if (touchScreen) return;
   // Dragging still works as a fallback when the browser refuses the lock.
   renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
 }
@@ -3452,19 +3499,64 @@ addEventListener('keydown', e => {
   keys.add(e.code);
 });
 addEventListener('keyup', e => keys.delete(e.code));
-addEventListener('blur', () => { keys.clear(); dragging = false; });
+addEventListener('blur', () => { keys.clear(); dragging = false; look = null; releaseStick(); });
 renderer.domElement.addEventListener('mousedown', () => {
   if (screenOpen()) return;
   dragging = true;
   if (dialog) advanceDialog();
   if (!document.pointerLockElement) lockPointer();
 });
-$('dialog').addEventListener('click', () => { if (dialog) advanceDialog(); });
+onTap($('dialog'), () => { if (dialog) advanceDialog(); });
+onTap($('prompt'), act);
+onTap($('progress'), () => $('progress').setAttribute('aria-expanded', $('hud').classList.toggle('lists')));
 addEventListener('mouseup', () => { dragging = false; });
 addEventListener('mousemove', e => {
   if (screenOpen() || !(document.pointerLockElement || dragging)) return;
   yaw -= e.movementX * 0.0022;
   pitch = THREE.MathUtils.clamp(pitch - e.movementY * 0.0022, -1.4, 1.4);
+});
+// Touch: the left half of the screen walks, the right half looks around.
+const STICK_RADIUS = 55;
+let stick = null, look = null;
+function releaseStick() {
+  stick = null;
+  $('stick').classList.remove('held', 'run');
+  $('stick').style.left = $('stick').style.top = $('knob').style.transform = '';
+}
+renderer.domElement.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch' || screenOpen()) return;
+  if (dialog) {
+    advanceDialog();
+  } else if (e.clientX < innerWidth / 2) {
+    if (stick) return;
+    stick = { id: e.pointerId, x: e.clientX, y: e.clientY, forward: 0, side: 0, run: false };
+    $('stick').classList.add('held');
+    $('stick').style.left = `${e.clientX}px`;
+    $('stick').style.top = `${e.clientY}px`;
+  } else {
+    look ??= { id: e.pointerId, x: e.clientX, y: e.clientY };
+  }
+});
+addEventListener('pointermove', e => {
+  if (e.pointerId === stick?.id) {
+    const dx = (e.clientX - stick.x) / STICK_RADIUS, dy = (e.clientY - stick.y) / STICK_RADIUS, push = Math.hypot(dx, dy);
+    const scale = push < 0.15 ? 0 : 1 / Math.max(1, push);
+    stick.side = dx * scale;
+    stick.forward = -dy * scale;
+    stick.run = push > 1.4;
+    $('stick').classList.toggle('run', stick.run);
+    $('knob').style.transform = `translate(${stick.side * STICK_RADIUS}px, ${-stick.forward * STICK_RADIUS}px)`;
+  } else if (e.pointerId === look?.id) {
+    yaw -= (e.clientX - look.x) * 0.006;
+    pitch = THREE.MathUtils.clamp(pitch - (e.clientY - look.y) * 0.006, -1.4, 1.4);
+    look.x = e.clientX;
+    look.y = e.clientY;
+  }
+});
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => {
+  if (e.pointerId === stick?.id) releaseStick();
+  if (e.pointerId === look?.id) look = null;
 });
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
@@ -3477,6 +3569,8 @@ $('play').addEventListener('click', () => {
   if (Audio) audio = new Audio();
   $('start').classList.add('hidden');
   $('hud').classList.remove('hidden');
+  // Not available on iPhone, where the game simply stays in the page.
+  if (touchScreen) document.documentElement.requestFullscreen?.().then(() => screen.orientation.lock?.('landscape')).catch(() => {});
   lockPointer();
   toast('Pascal Praud a disparu ! Allez voir Jean-Luc au salon.');
 });
@@ -3507,11 +3601,11 @@ function collide(position) {
 let stride = 0;
 function movePlayer(dt) {
   const pressed = (...codes) => codes.some(code => keys.has(code));
-  const forward = pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown');
-  const side = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
+  const forward = pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown') + (stick?.forward ?? 0);
+  const side = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft') + (stick?.side ?? 0);
   if (forward || side) {
-    const speed = pressed('ShiftLeft', 'ShiftRight') ? 6.5 : 3.8;
-    const step = speed * dt / Math.hypot(forward, side);
+    const push = Math.hypot(forward, side), speed = (pressed('ShiftLeft', 'ShiftRight') || stick?.run ? 6.5 : 3.8) * Math.min(1, push);
+    const step = speed * dt / push;
     camera.position.x += (-Math.sin(yaw) * forward + Math.cos(yaw) * side) * step;
     camera.position.z += (-Math.cos(yaw) * forward - Math.sin(yaw) * side) * step;
     collide(camera.position);

@@ -4,9 +4,9 @@ Un petit jeu 3D à la première personne, dans le navigateur. Jean-Luc Mélencho
 
 ## Jouer
 
-Sur votre PC, allez [ici](https://mpalourdio.github.io/ou-est-pascal/)
+Allez [ici](https://mpalourdio.github.io/ou-est-pascal/)
 
-**PC uniquement** : le jeu se joue au clavier et à la souris, il n'est pas compatible avec les téléphones.
+Le jeu est conçu pour le PC, au clavier et à la souris. Il se joue aussi au doigt sur téléphone, de préférence à l'horizontale.
 
 ## Commandes
 
@@ -18,6 +18,15 @@ Sur votre PC, allez [ici](https://mpalourdio.github.io/ou-est-pascal/)
 | `E` | Parler, prendre, examiner, passer à la suite |
 | `1` / `2` | Choisir une réponse, quand le jeu en propose |
 | `Échap` | Libérer la souris |
+
+Sur téléphone :
+
+| Geste | Action |
+| --- | --- |
+| Pouce gauche | Marcher, et courir en poussant plus loin |
+| Pouce droit | Regarder |
+| Toucher le bouton rouge | Parler, prendre, examiner |
+| Toucher le compteur en haut à gauche | Afficher ou masquer les deux listes |
 
 ## But du jeu
 
