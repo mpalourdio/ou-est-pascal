@@ -6,6 +6,8 @@ Un petit jeu 3D à la première personne, dans le navigateur. Jean-Luc Mélencho
 
 Sur votre PC, allez [ici](https://mpalourdio.github.io/ou-est-pascal/)
 
+**PC uniquement** : le jeu se joue au clavier et à la souris, il n'est pas compatible avec les téléphones.
+
 ## Commandes
 
 | Touche | Action |
