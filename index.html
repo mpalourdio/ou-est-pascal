@@ -130,7 +130,7 @@ scene.fog = new THREE.Fog('#bfe3f5', 35, 90);
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 150);
 camera.rotation.order = 'YXZ';
 
-// Phones get a lower resolution and lighter shadows.
+// Phones get a lower resolution, lighter shadows, sparser vegetation and simpler heads.
 const touchScreen = matchMedia('(pointer: coarse)').matches;
 let renderer;
 try {
@@ -413,6 +413,8 @@ const GREENS = ['#4f8f3f', '#5d9f49', '#6fae52', '#427f38', '#7cb85c'];
 // Scatters leaves over ellipsoids `[x, y, z, radius, verticalRadius]`.
 function foliage(blobs, perBlob, size, palette = GREENS, upperOnly = false) {
   const direction = v3(0, 0, 0), towards = v3(0, 0, 0);
+  // Fewer but larger leaves keep the same volume.
+  if (touchScreen) { perBlob = Math.ceil(perBlob * 0.5); size *= 1.35; }
   return instanced(leafGeometry, leafMaterial, blobs.length * perBlob, (o, i) => {
     const [x, y, z, r, ry = r] = blobs[Math.floor(i / perBlob)];
     direction.randomDirection();
@@ -1869,7 +1871,7 @@ const YARD = { x: 17, z1: -13, z2: 24 };
   const blocked = (x, z) => (Math.abs(x) < 12.3 && Math.abs(z) < 8.3) || (Math.abs(x) < 1.02 && z > 0) || (Math.abs(x) < 1.25 && z > 8 && z < 9.05)
     || (Math.abs(x + 9) < 2.1 && Math.abs(z - 13) < 1.6) || (Math.abs(x - SHED.x) < 1.25 && Math.abs(z - SHED.z) < 1.05) || Math.hypot(x - POND.x, z - POND.z) < 1.8
     || Math.hypot(x - ROUNDABOUT.x, z - ROUNDABOUT.z) < ROUNDABOUT.r + 0.1;
-  instanced(tuft, material, 17000, o => {
+  instanced(tuft, material, touchScreen ? 6000 : 17000, o => {
     let x, z;
     do { x = rand(-YARD.x - 2, YARD.x + 2); z = rand(YARD.z1 - 2, YARD.z2 + 2); } while (blocked(x, z));
     const wild = Math.abs(Math.abs(x) - YARD.x) < 0.5 || Math.abs(z - YARD.z2) < 0.5 || Math.abs(z - YARD.z1) < 0.5 ? 1.8 : 1;
@@ -2233,11 +2235,12 @@ function buildHead(look, parent) {
   const point = new THREE.Vector3(), direction = new THREE.Vector3();
 
   // The geometry seam is placed at the back of the head (phiStart) where hair hides it.
-  const skull = new THREE.SphereGeometry(1, 120, 120, -Math.PI / 2);
+  const detail = touchScreen ? 0.5 : 1, columns = 120 * detail;
+  const skull = new THREE.SphereGeometry(1, columns, columns, -Math.PI / 2);
   const { position, uv } = skull.attributes;
   for (let i = 0; i < position.count; i++) {
     // Columns are packed towards the front, where the sculpted details are.
-    const turn = (i % 121) / 60 - 1, azimuth = Math.PI * turn * (0.45 + 0.55 * turn * turn);
+    const turn = (i % (columns + 1)) / (columns / 2) - 1, azimuth = Math.PI * turn * (0.45 + 0.55 * turn * turn);
     const height = THREE.MathUtils.clamp(position.getY(i), -1, 1), ring = Math.sqrt(1 - height * height);
     headSurface(face, Math.sin(azimuth) * ring, height, Math.cos(azimuth) * ring, point);
     if (point.z > 0) point.z += facialRelief(face.nose, Math.abs(point.x), point.y);
@@ -2265,7 +2268,7 @@ function buildHead(look, parent) {
     return lerp(y1, y2, (azimuth - a1) / (a2 - a1));
   };
   const dark = new THREE.Color(hair.color), light = new THREE.Color(hair.highlight), skinColor = new THREE.Color(face.skin), tint = new THREE.Color();
-  const cap = new THREE.SphereGeometry(1, 240, 150, -Math.PI / 2);
+  const cap = new THREE.SphereGeometry(1, 240 * detail, 150 * detail, -Math.PI / 2);
   const capPosition = cap.attributes.position;
   const capColors = new Float32Array(capPosition.count * 3);
   for (let i = 0; i < capPosition.count; i++) {
