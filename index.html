@@ -3393,6 +3393,27 @@ const scooter = group(), scooterWheels = [], scooterCollider = solid(SCOOTER_RID
   visor.rotation.x = -0.95;
   for (const s of SIDES) tube(0.035, 0.035, 0.02, '#3a3a42', s * 0.302, 0.02, 0, helmet).rotation.z = Math.PI / 2;
 }
+// His own little rain cloud, always right above him.
+const rainCloud = group(0, 3.05), RAIN_SPEED = 4.5;
+for (const [x, y, z, r] of [[0, 0, 0, 0.34], [0.32, -0.04, 0.05, 0.25], [-0.33, -0.03, -0.04, 0.27], [0.12, 0.15, -0.12, 0.26], [-0.14, 0.13, 0.12, 0.25], [0.08, -0.05, 0.26, 0.22], [-0.05, -0.05, -0.28, 0.23]])
+  ball(1, new THREE.MeshStandardMaterial({ color: '#8b93a0', roughness: 1 }), x, y, z, rainCloud).scale.set(r, r * 0.72, r);
+const raindrops = Array.from({ length: 80 }, () => {
+  const angle = rand(0, 6.3), r = 0.5 * Math.sqrt(Math.random());
+  // Drops above the helmet stop on it, the others reach the ground.
+  return { x: Math.cos(angle) * r, z: Math.sin(angle) * r, fall: r < 0.27 ? 0.75 : 2.9, offset: Math.random() };
+});
+const rain = instanced(new THREE.CylinderGeometry(0.004, 0.008, 0.13, 5), new THREE.MeshStandardMaterial({ color: '#5f9fd0', emissive: '#3f7fb5', emissiveIntensity: 0.5, transparent: true, opacity: 0.75, roughness: 0.2 }), raindrops.length, () => {}, false);
+const dropMatrix = new THREE.Matrix4(), helmetSpot = new THREE.Vector3();
+function animateRain(time) {
+  // The rider leans, so the rain is centred on his helmet rather than on the scooter.
+  helmetSpot.set(0, 1.9, -0.2).applyEuler(scooter.rotation).add(scooter.position);
+  rainCloud.position.set(helmetSpot.x, 3.05 + Math.sin(time * 1.7) * 0.03, helmetSpot.z);
+  raindrops.forEach(({ x, z, fall, offset }, i) => {
+    const y = 2.95 - (time * RAIN_SPEED + offset * fall) % fall;
+    rain.setMatrixAt(i, dropMatrix.makeTranslation(helmetSpot.x + x, y, helmetSpot.z + z));
+  });
+  rain.instanceMatrix.needsUpdate = true;
+}
 function animateScooter(time) {
   const { x, z, r, speed } = SCOOTER_RIDE, angle = time * speed, px = x + Math.cos(angle) * r, pz = z + Math.sin(angle) * r;
   scooter.position.set(px, Math.abs(Math.sin(time * 9)) * 0.008, pz);
@@ -3400,6 +3421,7 @@ function animateScooter(time) {
   scooter.rotation.set(0, -angle, 0.13);
   for (const wheel of scooterWheels) wheel.g.rotation.x = angle * r / wheel.r;
   Object.assign(scooterCollider, { x1: px - 0.35, x2: px + 0.35, z1: pz - 0.35, z2: pz + 0.35 });
+  animateRain(time);
   // Pushes aside a player standing in the way.
   if (playing) collide(camera.position);
 }
