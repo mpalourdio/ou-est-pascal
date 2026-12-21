@@ -43,8 +43,9 @@ Small first-person 3D browser game, a good-natured political satire. The player 
 | Frank Lebœuf | Living room, leaning on the fireplace | One line only, then the player may slap him or not |
 | La dame au gilet jaune | Garden, mini roundabout | Shouts slogans in bubbles, text only: a synthetic voice was tried and rejected |
 | Philippe Poutou | Garden, deckchair by the pond | One famous line per interaction, in turn |
+| Raphaël Glucksmann | Garden, by the dry toilet | Dances the Macarena (two-bone arms with a small IK, `aim()`); only line « Heyyyy Macarena ! »; T-shirt with Léa Salamé's face in a big red heart |
 
-Portraits only: Cyril Hanouna (WANTED poster, living room), Vianney (poster, office), Marine Le Pen (apron).
+Portraits only: Cyril Hanouna (WANTED poster, living room), Vianney (poster, office), Marine Le Pen (apron), Léa Salamé (Glucksmann's T-shirt, drawn from memory: Wikimedia has no free photo of her).
 
 Other gags: Palestinian flag magnet on the fridge, dry toilet "Ci-gît la macronie" in the garden.
 
@@ -56,7 +57,7 @@ Sections of the script are marked `// ---------- Name ----------`, in this order
 - Shapes: `box`, `slab`, `ball`, `tube`, `lathe`, `limb` (tapered tube), `lumpy` (organic volume), `instanced`, `foliage`, `group`. Materials: `mat`, `textured`, `fabric`, `metal`, `glow`, `canvasTexture`, `tiling`.
 - `solid(x, z, w, d)` adds a collider. `examine(x, y, z, name, ...lines)` adds an object to look at; `interactive()` is the generic version.
 - `mergeStatic()` bakes all scenery into one mesh per material. Scenery created before it must be wrapped in `animated()` if it moves; anything created after it is not merged.
-- Characters: an entry in `LOOKS` (face, hair, clothes, build), then `npc(name, x, z, rotation, seat, look, speech)`. Setting `pose(time, dx, dz)` on the returned object replaces the default "turn towards the player" behaviour and allows custom animation.
+- Characters: an entry in `LOOKS` (face, hair, clothes, build; `clothes.tee` with an optional `print` canvas for a T-shirt), then `npc(name, x, z, rotation, seat, look, speech)`. Setting `pose(time, dx, dz)` on the returned object replaces the default "turn towards the player" behaviour and allows custom animation.
 - `mugshot(look, background, sepia)` renders a character to a canvas, for posters.
 - Dialogs: `talk(speaker, lines, onEnd, choices)`; `choices` is a list of two `{ label, action }`, picked by click or keys 1 and 2. `debate(turns, onEnd)` chains speakers.
 - Touch: when the main pointer is coarse, `body` gets the `touch` class, which switches the layout (joystick, compact counter instead of the lists, `.touch-only` / `.mouse-only` texts). Left half of the screen walks (`stick`), right half looks (`look`). Use `onTap()` rather than a `click` listener for anything pressed during the game: no click is fired while another finger holds the joystick.
