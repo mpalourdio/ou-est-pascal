@@ -43,7 +43,9 @@ Small first-person 3D browser game, a good-natured political satire. The player 
 | Frank Lebœuf | Living room, leaning on the fireplace | One line only, then the player may slap him or not |
 | La dame au gilet jaune | Garden, mini roundabout | Shouts slogans in bubbles, text only: a synthetic voice was tried and rejected |
 | Philippe Poutou | Garden, deckchair by the pond | One famous line per interaction, in turn |
-| Raphaël Glucksmann | Garden, by the dry toilet | Dances the Macarena (two-bone arms with a small IK, `aim()`); only line « Heyyyy Macarena ! »; T-shirt with Léa Salamé's face in a big red heart |
+| Raphaël Glucksmann | Garden, by the dry toilet | Dances the Macarena (two-bone arms with a small IK, `aim()`); only lines « Heyyyy Macarena ! » then « Ah geu gné gné agagaga »; T-shirt with Léa Salamé's face in a big red heart |
+
+Not an `npc()`: François Hollande circles the tree on the player's right at the start (`SCOOTER_RIDE`, `animateScooter()`), on a silver Piaggio MP3 modelled on the real one (tall windscreen, top case, slanted headlights) with a black helmet, and a Flamby painted on the front and sides. He never stops, nobody can talk to him and he is not in the list. His collider moves with him and pushes the player aside.
 
 Portraits only: Cyril Hanouna (WANTED poster, living room), Vianney (poster, office), Marine Le Pen (apron), Léa Salamé (Glucksmann's T-shirt, drawn from memory: Wikimedia has no free photo of her).
 

@@ -1365,7 +1365,9 @@ function tree(x, z, scale, fruit) {
   }
   solid(x, z, 0.6 * scale, 0.6 * scale);
 }
-[[9, 14, 1.2], [13, 20, 1.5, '#d8412f'], [-13.5, 20, 1.4], [5.5, 21, 1, '#e8a03b'], [-15, 4, 1.2], [15, 0, 1.3], [-8, -11, 1.1], [8, -11, 1.3]].forEach(t => tree(...t));
+// The tree on the player's right at the start: a scooter circles it.
+const SCOOTER_RIDE = { x: 5.5, z: 21, r: 2.3, speed: 1.3 };
+[[9, 14, 1.2], [13, 20, 1.5, '#d8412f'], [-13.5, 20, 1.4], [SCOOTER_RIDE.x, SCOOTER_RIDE.z, 1, '#e8a03b'], [-15, 4, 1.2], [15, 0, 1.3], [-8, -11, 1.1], [8, -11, 1.3]].forEach(t => tree(...t));
 foliage(treeBlobs, 330, 0.24);
 
 // Shrubs along the façade, some in bloom, with planters under the windows.
@@ -1826,7 +1828,7 @@ const ROUNDABOUT = { x: -5.6, z: 19, r: 2.15 };
     const bed = i % 10, side = i % 2 ? 1 : -1;
     const [x, z] = bed < 8 ? [side * rand(1.15, 2.2), rand(9.4, 23.3)] : [pick([-14, 11, 3, -4]) + rand(-1.1, 1.1), pick([10.5, 22.4]) + rand(-0.6, 0.6)];
     return { x, z, h: rand(0.2, 0.42), kind: Math.floor(Math.sin(z * 1.3 + side) * 1.5 + 1.5) % 3, tilt: [rand(-0.35, 0.35), rand(-0.35, 0.35)] };
-  });
+  }).filter(({ x, z }) => Math.abs(Math.hypot(x - SCOOTER_RIDE.x, z - SCOOTER_RIDE.z) - SCOOTER_RIDE.r) > 0.6);
   instanced(new THREE.CylinderGeometry(0.006, 0.009, 1, 5).translate(0, 0.5, 0), mat('#5c8a45'), spots.length, (o, i) => { const s = spots[i]; o.position.set(s.x, 0, s.z); o.scale.y = s.h; }, false);
   instanced(leafGeometry, leafMaterial, spots.length * 3, (o, i) => {
     const s = spots[Math.floor(i / 3)], a = i * 2.2;
@@ -2300,7 +2302,7 @@ function buildHead(look, parent) {
     const wire = (points, closed = false) =>
       mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)), closed, 'catmullrom', 0.25), 48, thickness, 8, closed), metal, 0, 0, 0, frame);
     for (const s of SIDES) {
-      const rim = [[-0.052, 0.034], [-0.04, 0.041], [0.044, 0.041], [0.056, 0.032], [0.054, -0.034], [0.04, -0.049], [-0.034, -0.049], [-0.048, -0.034]];
+      const rim = look.roundGlasses ? Array.from({ length: 24 }, (_, i) => [0.002 + Math.cos(i * Math.PI / 12) * 0.053, Math.sin(i * Math.PI / 12) * 0.05]) : [[-0.052, 0.034], [-0.04, 0.041], [0.044, 0.041], [0.056, 0.032], [0.054, -0.034], [0.04, -0.049], [-0.034, -0.049], [-0.048, -0.034]];
       wire(rim.map(([x, y]) => [s * (0.09 + x), y - 0.008, 0.268 - Math.max(0, x) * 0.35]), true);
       wire([[s * 0.146, 0.018, 0.248], [s * 0.2, 0.018, 0.19], [s * (face.width + 0.012), 0.014, 0.06], [s * (face.width + 0.012), 0.008, -0.02]]);
     }
@@ -2663,6 +2665,17 @@ const LOOKS = {
       thickness: (x, y) => 0.03 + 0.022 * Math.max(0, y) + 0.016 * smoothstep(x, -0.1, 0.5) * Math.max(0, y)
     },
     clothes: { jacket: '#1c1c24', lapel: '#262632', trousers: '#1c1c24', top: '#f0e8e0' }
+  },
+  francois: {
+    face: {
+      skin: '#efb99e', width: 0.232, jaw: 2.7, taper: 0.13, blush: 0.42, age: 0.4, scale: [1, 0.98, 1],
+      nose: { width: 1.15, length: 1.1 }, eye: { color: '#4a3a2c', open: 0.0125, lash: '#3a2c26', liner: 0.005 },
+      brow: { color: '#3d332e', y: 0.05, thickness: 0.013, arch: 0.012 }, mouth: { width: 0.058, smile: 0.012, full: 0.009, color: '#c0776b' }
+    },
+    // Kept short and thin so that nothing shows through the helmet.
+    hair: { color: '#2b2523', highlight: '#5a504b', relief: 0, line: [[0, 0.25], [0.8, 0.22], [1.2, 0.02], [1.5, 0.04], [2.1, -0.1], [3.2, -0.18]], thickness: () => 0.008 },
+    clothes: { jacket: '#1b1f2b', lapel: '#252a38', trousers: '#1b1f2b', shirt: '#f4f6fa', tie: '#1d2c52' },
+    glasses: '#1c1c22', roundGlasses: true, frameWidth: 0.004, build: 1.05, waist: 0.25
   },
   // An invented character, not the portrait of a real person.
   yellowVest: {
@@ -3167,7 +3180,7 @@ function heartPrint(face) {
 }
 const DANCE_SPOT = [-10.3, 19.6, 1.3];
 const dancerLook = { ...LOOKS.raphael, clothes: { ...LOOKS.raphael.clothes, print: heartPrint(mugshot(LOOKS.lea, '#ffffff', false)) } };
-const dancer = npc('Raphaël Glucksmann', ...DANCE_SPOT, DANCE_SPOT, dancerLook, self => talk(self.name, ['Heyyyy Macarena !']));
+const dancer = npc('Raphaël Glucksmann', ...DANCE_SPOT, DANCE_SPOT, dancerLook, self => talk(self.name, ['Heyyyy Macarena !', 'Moi-même je ne comprends pas ce que je fais.']));
 {
   // The stock arms have no elbow: two-bone arms reach for a target hand position instead.
   const BONE = 0.3, DOWN = new THREE.Vector3(0, -1, 0), skin = mat(LOOKS.raphael.face.skin), sleeve = fabric('#fbfbf8');
@@ -3220,6 +3233,175 @@ const dancer = npc('Raphaël Glucksmann', ...DANCE_SPOT, DANCE_SPOT, dancerLook,
     // "Eh, Macarena!": a hop and a quarter turn at the end of each round.
     dancer.root.rotation.y = DANCE_SPOT[2] - (cycle % 4 + smoothstep(beat, 15, 15.9)) * Math.PI / 2;
   };
+}
+
+// François circles the tree on his grey three-wheeler. Not an `npc()`: nobody can talk to him, so the quest ignores him.
+const scooter = group(), scooterWheels = [], scooterCollider = solid(SCOOTER_RIDE.x + SCOOTER_RIDE.r, SCOOTER_RIDE.z, 0.7, 0.7);
+{
+  const paint = new THREE.MeshStandardMaterial({ color: '#b9b8b4', roughness: 0.3, metalness: 0.2 }), black = '#1d1d22', trim = '#3c3d42', chrome = metal();
+  // Rounded body part: an ellipse swept along a path, from stations [y, z, half width, half thickness].
+  const hull = (stations, material) => {
+    const path = new THREE.CatmullRomCurve3(stations.map(([y, z]) => v3(0, y, z))), size = new THREE.CatmullRomCurve3(stations.map(([, , w, d]) => v3(w, d, 0)));
+    const rows = 28, sides = 28, positions = [], indices = [];
+    for (let i = 0; i <= rows; i++) {
+      const p = path.getPoint(i / rows), t = path.getTangent(i / rows), { x: w, y: d } = size.getPoint(i / rows);
+      for (let j = 0; j < sides; j++) {
+        const a = j / sides * Math.PI * 2, across = Math.max(0.001, d) * Math.sin(a);
+        positions.push(Math.max(0.001, w) * Math.cos(a), p.y - t.z * across, p.z + t.y * across);
+        if (i === rows) continue;
+        const here = i * sides + j, next = i * sides + (j + 1) % sides;
+        indices.push(here, here + sides, next, next, here + sides, next + sides);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return mesh(geometry, material, 0, 0, 0, scooter);
+  };
+  // Paints a picture on the side of a hull facing `axis` ('x', '-x' or 'z'), centred on (`along`, `y`).
+  const decal = (part, axis, map, along, y, width, height) => {
+    const { position, normal } = part.geometry.attributes, index = part.geometry.index.array, positions = [], normals = [], uvs = [];
+    const facing = i => axis === 'z' ? normal.getZ(i) : normal.getX(i) * (axis === 'x' ? 1 : -1);
+    for (let f = 0; f < index.length; f += 3) {
+      const corners = [index[f], index[f + 1], index[f + 2]];
+      if (corners.some(i => facing(i) < 0.15)) continue;
+      for (const i of corners) {
+        const n = [normal.getX(i), normal.getY(i), normal.getZ(i)], p = [position.getX(i), position.getY(i), position.getZ(i)];
+        const u = axis === 'z' ? p[0] - along : axis === 'x' ? along - p[2] : p[2] - along;
+        positions.push(...p.map((v, k) => v + n[k] * 0.004)); normals.push(...n); uvs.push(0.5 + u / width, 0.5 + (p[1] - y) / height);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    for (const [name, data, count] of [['position', positions, 3], ['normal', normals, 3], ['uv', uvs, 2]]) geometry.setAttribute(name, new THREE.Float32BufferAttribute(data, count));
+    mesh(geometry, new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, roughness: 0.35 }), 0, 0, 0, scooter);
+  };
+  // A Flamby: a wobbly custard with its caramel running down.
+  const flamby = named => canvasTexture(named ? 1024 : 512, 512, (c, w) => {
+    const outline = grow => {
+      c.beginPath(); c.moveTo(150 - grow, 130 - grow);
+      c.bezierCurveTo(130 - grow, 250, 100 - grow, 330, 78 - grow, 400); c.quadraticCurveTo(80 - grow, 440 + grow, 256, 445 + grow);
+      c.quadraticCurveTo(432 + grow, 440 + grow, 434 + grow, 400); c.bezierCurveTo(412 + grow, 330, 382 + grow, 250, 362 + grow, 130 - grow);
+      c.quadraticCurveTo(256, 80 - grow, 150 - grow, 130 - grow); c.closePath();
+    };
+    c.fillStyle = '#fffaf0'; outline(20); c.fill();
+    const custard = c.createLinearGradient(80, 0, 430, 0);
+    custard.addColorStop(0, '#ffe08a'); custard.addColorStop(0.45, '#fbcb55'); custard.addColorStop(1, '#e59f2c');
+    c.fillStyle = custard; outline(0); c.fill();
+    c.save(); outline(0); c.clip();
+    c.strokeStyle = 'rgba(190, 115, 20, .35)'; c.lineWidth = 7;
+    for (let i = -3; i <= 3; i++) { c.beginPath(); c.moveTo(256 + i * 32, 120); c.lineTo(256 + i * 52, 450); c.stroke(); }
+    c.fillStyle = '#7a3208'; c.beginPath(); c.moveTo(90, 60); c.lineTo(420, 60); c.lineTo(390, 215);
+    c.bezierCurveTo(385, 290, 345, 290, 338, 215); c.bezierCurveTo(330, 180, 300, 185, 296, 230); c.bezierCurveTo(290, 345, 238, 345, 234, 230);
+    c.bezierCurveTo(228, 185, 200, 185, 192, 215); c.bezierCurveTo(184, 270, 140, 270, 132, 205); c.closePath(); c.fill();
+    c.restore();
+    c.fillStyle = '#a34d12'; c.beginPath(); c.ellipse(256, 128, 100, 24, 0, 0, 7); c.fill();
+    c.strokeStyle = 'rgba(255, 236, 200, .85)'; c.lineWidth = 11; c.lineCap = 'round'; c.beginPath(); c.ellipse(240, 126, 70, 12, 0, 3.4, 4.6); c.stroke();
+    if (!named) return;
+    c.font = 'italic 900 170px "Trebuchet MS", "DejaVu Sans", sans-serif'; c.lineJoin = 'round';
+    c.lineWidth = 34; c.strokeStyle = '#fffaf0'; c.strokeText('Flamby', 455, 345, w - 485);
+    c.fillStyle = '#c9302c'; c.fillText('Flamby', 455, 345, w - 485);
+  });
+  const wheel = (r, width, x, z, parent) => {
+    const g = group(x, r + width / 2, z, 0, parent);
+    ring(r, width / 2, black, 0, 0, 0, g).rotation.y = Math.PI / 2;
+    tube(0.05, 0.05, width, chrome, 0, 0, 0, g).rotation.z = Math.PI / 2;
+    for (let i = 0; i < 5; i++) { const a = i * 1.257; limb([[0, 0, 0], [0, Math.cos(a) * r, Math.sin(a) * r]], 0.022, 0.016, chrome, g, 2); }
+    scooterWheels.push({ g, r: r + width / 2 });
+  };
+  wheel(0.19, 0.14, 0, -0.64, scooter);
+  for (const s of SIDES) {
+    const steering = group(s * 0.21, 0, 0.68, -0.35, scooter);
+    wheel(0.17, 0.1, 0, 0, steering);
+    const fender = mesh(new THREE.SphereGeometry(0.255, 20, 10, 0, Math.PI * 2, 0, 1.25), trim, 0, 0.225, 0, steering);
+    fender.scale.x = 0.36;
+    limb([[s * 0.12, 0.5, 0.6], [s * 0.13, 0.36, 0.66], [s * 0.15, 0.22, 0.68]], 0.03, 0.025, black, scooter, 6);
+    // Silver side strip, mirror, handlebar grip and brake lever.
+    limb([[s * 0.17, 0.4, 0.42], [s * 0.2, 0.4, 0.2], [s * 0.19, 0.46, -0.06], [s * 0.17, 0.53, -0.22]], 0.03, 0.02, '#dcdad4', scooter, 16);
+    limb([[s * 0.2, 1.06, 0.42], [s * 0.3, 1.2, 0.46], [s * 0.36, 1.26, 0.45]], 0.01, 0.01, black, scooter, 6);
+    ball(1, black, s * 0.38, 1.29, 0.45, scooter).scale.set(0.075, 0.05, 0.025);
+    tube(0.024, 0.024, 0.15, black, s * 0.32, 1.05, 0.36, scooter).rotation.z = Math.PI / 2;
+    limb([[s * 0.22, 1.05, 0.42], [s * 0.38, 1.04, 0.43]], 0.008, 0.006, chrome, scooter, 2);
+  }
+  tube(0.018, 0.018, 0.56, black, 0, 1.05, 0.38, scooter).rotation.z = Math.PI / 2;
+  const front = hull([[0.35, 0.6, 0.06, 0.04], [0.43, 0.69, 0.2, 0.11], [0.58, 0.74, 0.275, 0.17], [0.76, 0.65, 0.27, 0.15], [0.95, 0.49, 0.2, 0.08], [1.05, 0.41, 0.05, 0.02]], paint);
+  const tail = hull([[0.47, 0.03, 0.05, 0.05], [0.52, -0.12, 0.16, 0.13], [0.57, -0.4, 0.215, 0.165], [0.62, -0.68, 0.195, 0.14], [0.7, -0.9, 0.12, 0.08], [0.75, -1, 0.03, 0.02]], paint);
+  hull([[0.74, 0.05, 0.05, 0.02], [0.73, -0.06, 0.15, 0.045], [0.74, -0.32, 0.18, 0.05], [0.79, -0.5, 0.17, 0.06], [0.82, -0.72, 0.15, 0.05], [0.82, -0.94, 0.04, 0.015]], black);
+  hull([[0.32, 0.56, 0.05, 0.02], [0.29, 0.4, 0.19, 0.045], [0.28, 0, 0.2, 0.05], [0.33, -0.4, 0.13, 0.06], [0.36, -0.55, 0.04, 0.03]], black);
+  ball(1, black, 0, 1.02, 0.4, scooter).scale.set(0.17, 0.05, 0.09);
+  ball(1, trim, 0, 0.42, 0.73, scooter).scale.set(0.2, 0.06, 0.13);
+  // Top case with its backrest.
+  box(0.16, 0.2, 0.16, black, 0, 0.9, -0.94, scooter, 0.03);
+  ball(1, black, 0, 1.06, -0.98, scooter).scale.set(0.25, 0.12, 0.21);
+  ball(1, paint, 0, 1.13, -1, scooter).scale.set(0.255, 0.11, 0.215);
+  ball(1, black, 0, 1.13, -0.8, scooter).scale.set(0.17, 0.08, 0.06);
+  ball(1, glow('#e3222c', 0.7), 0, 0.71, -0.95, scooter).scale.set(0.1, 0.03, 0.05);
+  // Front: slanted headlights, twin grille and the Flamby.
+  decal(front, 'z', canvasTexture(1024, 1024, (c, w) => {
+    for (const s of SIDES) {
+      c.save(); c.translate(w / 2, 0); c.scale(s, 1); c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(95, 660); c.bezierCurveTo(150, 560, 290, 440, 420, 390); c.bezierCurveTo(425, 500, 330, 640, 95, 660); c.closePath();
+      const lens = c.createLinearGradient(100, 660, 420, 390);
+      lens.addColorStop(0, '#6f8fa3'); lens.addColorStop(0.5, '#eaf6fb'); lens.addColorStop(1, '#9fbccb');
+      c.fillStyle = lens; c.fill(); c.strokeStyle = '#1d2a33'; c.lineWidth = 14; c.stroke();
+      c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(265, 555, 48, 34, -0.7, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(14, 720); c.lineTo(105, 720); c.quadraticCurveTo(110, 830, 50, 870); c.lineTo(14, 870); c.closePath();
+      c.fillStyle = '#1d1d22'; c.fill(); c.strokeStyle = '#dcdad4'; c.lineWidth = 10; c.stroke();
+      c.lineWidth = 5; c.strokeStyle = '#5a5b60'; for (const x of [38, 60, 82]) { c.beginPath(); c.moveTo(x, 735); c.lineTo(x * 0.8, 850); c.stroke(); }
+      c.restore();
+    }
+    c.drawImage(flamby(false).image, w / 2 - 215, 60, 430, 430);
+  }), 0, 0.72, 0.62, 0.62);
+  for (const axis of ['x', '-x']) decal(tail, axis, flamby(true), -0.57, 0.6, 0.46, 0.23);
+  limb([[0, 0.66, -0.84], [0, 0.56, -0.88], [0, 0.49, -0.88]], 0.035, 0.025, black, scooter, 6);
+  box(0.2, 0.13, 0.012, '#fbfaf5', 0, 0.46, -0.92, scooter).rotation.x = 0.25;
+  limb([[0.2, 0.3, -0.2], [0.23, 0.28, -0.5], [0.24, 0.36, -0.88]], 0.035, 0.06, chrome, scooter, 8);
+  const glass = new THREE.MeshStandardMaterial({ color: '#cfe4ee', transparent: true, opacity: 0.25, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false });
+  const screen = mesh(new THREE.CylinderGeometry(0.17, 0.27, 0.62, 24, 1, true, -0.85, 1.7), glass, 0, 1.24, 0.3, scooter);
+  screen.rotation.x = -0.35;
+
+  const rider = buildCharacter(LOOKS.francois), { root, head, arms } = rider, suit = fabric(LOOKS.francois.clothes.trousers);
+  // The standing legs give way to seated ones.
+  for (const part of root.children.slice(0, 4)) part.removeFromParent();
+  root.position.set(0, 0.16, -0.2);
+  scooter.add(root);
+  const tag = nameTag('François Hollande');
+  root.add(tag);
+  arms.forEach((arm, i) => arm.rotation.set(-1.08, 0, SIDES[i] * 0.06));
+  for (const s of SIDES) {
+    limb([[s * 0.1, 0.84, -0.24], [s * 0.17, 0.82, 0.02], [s * 0.19, 0.74, 0.2], [s * 0.18, 0.55, 0.2], [s * 0.17, 0.42, 0.14]], 0.115, 0.07, suit, scooter, 20);
+    ball(1, '#15131a', s * 0.17, 0.4, 0.18, scooter).scale.set(0.08, 0.055, 0.15);
+  }
+
+  // Black full-face helmet: the window is cut out of the texture, and the visor is flipped up.
+  const shell = canvasTexture(2048, 1024, (c, w, h) => {
+    c.fillStyle = '#16161a'; c.fillRect(0, 0, w, h);
+    const front = w / 4;
+    c.fillStyle = '#e9e9ee'; c.textAlign = 'center'; c.font = 'italic 900 54px "Trebuchet MS", "DejaVu Sans", sans-serif';
+    c.fillText('DEXTER', front, h * 0.3);
+    const window = grow => { c.beginPath(); c.roundRect(front - 285 - grow, h * 0.43 - grow, 570 + grow * 2, h * 0.255 + grow * 2, 90 + grow); };
+    window(16); c.fillStyle = '#3a3a42'; c.fill();
+    c.globalCompositeOperation = 'destination-out'; window(0); c.fill();
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#3a3a42';
+    for (const s of SIDES) for (let i = 0; i < 3; i++) c.fillRect(front + s * 75 - 45, h * 0.735 + i * 20, 90, 9);
+  });
+  const helmet = group(0, 0.015, -0.01, 0, head);
+  mesh(new THREE.SphereGeometry(1, 48, 32, 0, Math.PI * 2, 0, Math.PI * 0.86), new THREE.MeshStandardMaterial({ map: shell, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.22, metalness: 0.2 }), 0, 0, 0, helmet).scale.set(0.3, 0.345, 0.345);
+  const visor = mesh(new THREE.SphereGeometry(1, 32, 12, Math.PI / 2 - 1, 2, Math.PI * 0.4, Math.PI * 0.25), new THREE.MeshStandardMaterial({ color: '#30343c', transparent: true, opacity: 0.6, roughness: 0.08, side: THREE.DoubleSide }), 0, 0, 0, helmet);
+  visor.scale.set(0.315, 0.365, 0.365);
+  visor.rotation.x = -0.95;
+  for (const s of SIDES) tube(0.035, 0.035, 0.02, '#3a3a42', s * 0.302, 0.02, 0, helmet).rotation.z = Math.PI / 2;
+}
+function animateScooter(time) {
+  const { x, z, r, speed } = SCOOTER_RIDE, angle = time * speed, px = x + Math.cos(angle) * r, pz = z + Math.sin(angle) * r;
+  scooter.position.set(px, Math.abs(Math.sin(time * 9)) * 0.008, pz);
+  // Leans towards the tree.
+  scooter.rotation.set(0, -angle, 0.13);
+  for (const wheel of scooterWheels) wheel.g.rotation.x = angle * r / wheel.r;
+  Object.assign(scooterCollider, { x1: px - 0.35, x2: px + 0.35, z1: pz - 0.35, z2: pz + 0.35 });
+  // Pushes aside a player standing in the way.
+  if (playing) collide(camera.position);
 }
 
 const knock = interactive(SHED.x, 1.3, SHED.front, 'Frapper à la porte de la cabane', () => {
@@ -3811,6 +3993,7 @@ function update(dt, time) {
   });
   animateScenery(time);
   animateJoint(time);
+  animateScooter(time);
   globeBall.rotation.y = time * 0.3;
   cat.scale.y = 1 + Math.sin(time * 1.6) * 0.03;
   for (const c of clouds) c.position.x = c.position.x > 70 ? -70 : c.position.x + dt * 0.5;
