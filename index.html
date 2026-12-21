@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Où est passé Pascal ? – une visite chez Jean-Luc</title>
-<meta name="description" content="Pascal Praud a disparu chez Jean-Luc Mélenchon. Cinq indices, dix personnes à interroger, une république à sauver.">
+<meta name="description" content="Pascal Praud a disparu chez Jean-Luc Mélenchon. Cinq indices, onze personnes à interroger, une république à sauver.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:url" content="https://mpalourdio.github.io/ou-est-pascal/">
 <meta property="og:title" content="Où est passé Pascal ?">
-<meta property="og:description" content="Pascal Praud a disparu chez Jean-Luc Mélenchon. Cinq indices, dix personnes à interroger, une république à sauver.">
+<meta property="og:description" content="Pascal Praud a disparu chez Jean-Luc Mélenchon. Cinq indices, onze personnes à interroger, une république à sauver.">
 <meta property="og:image" content="https://mpalourdio.github.io/ou-est-pascal/preview.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -130,6 +130,8 @@ scene.fog = new THREE.Fog('#bfe3f5', 35, 90);
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 150);
 camera.rotation.order = 'YXZ';
 
+// Phones get a lower resolution and lighter shadows.
+const touchScreen = matchMedia('(pointer: coarse)').matches;
 let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -137,10 +139,10 @@ try {
   $('play').textContent = 'WebGL est indisponible dans ce navigateur';
   throw error;
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, touchScreen ? 1.25 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = touchScreen ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 document.body.prepend(renderer.domElement);
 
@@ -148,7 +150,7 @@ scene.add(new THREE.HemisphereLight('#ffffff', '#c9b594', 2));
 const sun = new THREE.DirectionalLight('#fff0d0', 2.4);
 sun.position.set(14, 26, 24);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.setScalar(touchScreen ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 80 });
 sun.shadow.normalBias = 0.04;
 scene.add(sun);
@@ -1962,9 +1964,10 @@ const butterflies = Array.from({ length: 7 }, (_, i) => {
 
 // The sun is fixed and shadows barely move: refreshing them one frame out of four halves the geometry drawn.
 renderer.shadowMap.autoUpdate = false;
+const SHADOW_INTERVAL = touchScreen ? 10 : 4;
 let shadowFrame = 0;
 function animateScenery(time) {
-  renderer.shadowMap.needsUpdate = shadowFrame++ % 4 === 0;
+  renderer.shadowMap.needsUpdate = shadowFrame++ % SHADOW_INTERVAL === 0;
   wind.value = time;
   fireLight.intensity = 5 + Math.sin(time * 11) * 0.8 + Math.sin(time * 23 + 1) * 0.6;
   smoke.forEach((puff, i) => {
@@ -2333,7 +2336,7 @@ function buildLocks(locks, dark, light) {
 }
 
 // The front of the clothes is painted in body units: x centred, y from 0.64 to 1.36.
-function paintClothes({ jacket, lapel, shirt, tie, top, zip, badge, pocketSquare, tank }, skin) {
+function paintClothes({ jacket, lapel, shirt, tie, top, zip, badge, pocketSquare, tank, tee, print }, skin) {
   return canvasTexture(512, 683, (c, w, h) => {
     c.fillStyle = jacket;
     c.fillRect(0, 0, w, h);
@@ -2365,6 +2368,16 @@ function paintClothes({ jacket, lapel, shirt, tie, top, zip, badge, pocketSquare
       c.lineCap = 'butt'; c.lineWidth = 0.015; c.beginPath(); c.moveTo(-0.034, 0.03); c.lineTo(0.068, -0.074); c.stroke();
       c.lineWidth = 0.03; c.beginPath(); c.moveTo(-0.066, 0.016); c.lineTo(-0.018, 0.064); c.stroke();
       c.restore();
+      return;
+    }
+    if (tee) {
+      // Crew neck, a few folds and an optional square print on the chest.
+      c.fillStyle = skin; c.beginPath(); c.ellipse(0, 1.37, 0.088, 0.075, 0, 0, 7); c.fill();
+      c.strokeStyle = 'rgba(120, 120, 130, .55)'; c.lineWidth = 0.014;
+      c.beginPath(); c.ellipse(0, 1.37, 0.094, 0.081, 0, Math.PI, 2 * Math.PI); c.stroke();
+      c.strokeStyle = 'rgba(120, 120, 130, .18)'; c.lineWidth = 0.004;
+      for (const s of SIDES) { c.beginPath(); c.moveTo(s * 0.2, 0.9); c.quadraticCurveTo(s * 0.16, 0.8, s * 0.19, 0.68); c.stroke(); }
+      if (print) { c.save(); c.translate(0, 1.225); c.scale(1, -1); c.drawImage(print, -0.15, 0, 0.3, 0.3); c.restore(); }
       return;
     }
     const shadow = 'rgba(0, 0, 0, .4)';
@@ -2620,6 +2633,33 @@ const LOOKS = {
     },
     clothes: { jacket: '#fbfaf5', lapel: '#fbfaf5', trousers: '#c9302c', tank: '#d4161c' },
     glasses: '#3a3a40', glassesUp: true, waist: 0.232
+  },
+  raphael: {
+    face: {
+      skin: '#e4ad8e', width: 0.205, jaw: 2.5, taper: 0.26, blush: 0.3, age: 0.25, ears: 1.2, scale: [1, 1.08, 1], stubble: '#8d8680',
+      nose: { width: 1.15, length: 1.3 }, eye: { color: '#6f7a5a', open: 0.013, lash: '#4a3a32', liner: 0.005 },
+      brow: { color: '#4f4540', y: 0.047, thickness: 0.014, arch: 0.006 }, mouth: { width: 0.06, smile: 0.013, full: 0.009, color: '#bf7a6e' }
+    },
+    hair: {
+      color: '#5e5955', highlight: '#a9a49e', relief: 0.004,
+      line: [[0, 0.18], [0.35, 0.19], [0.65, 0.175], [0.85, 0.12], [1.02, 0.05], [1.2, -0.01], [1.38, -0.03], [1.5, 0.04], [1.8, 0.02], [2.1, -0.1], [3.2, -0.18]],
+      thickness: (x, y) => 0.011 + 0.017 * smoothstep(y, 0.25, 0.75)
+    },
+    clothes: { jacket: '#fbfbf8', lapel: '#fbfbf8', trousers: '#34496e', tee: true },
+    waist: 0.22
+  },
+  lea: {
+    face: {
+      skin: '#e8b190', width: 0.218, jaw: 2.35, taper: 0.22, blush: 0.3,
+      nose: { width: 1.05, length: 1.1 }, eye: { color: '#3d2618', open: 0.016, lash: '#1a1212', liner: 0.008 },
+      brow: { color: '#241612', y: 0.058, thickness: 0.014, arch: 0.018 }, mouth: { grin: true, width: 0.07, color: '#b8545a' }
+    },
+    hair: {
+      color: '#2a1a14', highlight: '#6e4a35', relief: 0.006, sideSwept: true, locks: longWavyLocks,
+      line: [[0, 0.195], [0.45, 0.185], [0.8, 0.12], [1, 0.02], [1.15, -0.06], [1.35, -0.15], [1.8, -0.2], [3.2, -0.24]],
+      thickness: (x, y) => 0.03 + 0.022 * Math.max(0, y) + 0.016 * smoothstep(x, -0.1, 0.5) * Math.max(0, y)
+    },
+    clothes: { jacket: '#1c1c24', lapel: '#262632', trousers: '#1c1c24', top: '#f0e8e0' }
   },
   // An invented character, not the portrait of a real person.
   yellowVest: {
@@ -3106,6 +3146,79 @@ const philippe = npc('Philippe Poutou', ...SUNBATHING_SPOT, SUNBATHING_SPOT, LOO
   };
 }
 
+// Raphaël dances the Macarena by the dry toilet, in a T-shirt with Léa Salamé's face in a big heart.
+function heartPrint(face) {
+  const print = document.createElement('canvas');
+  print.width = print.height = 512;
+  const c = print.getContext('2d');
+  c.fillStyle = '#d81f2c';
+  c.beginPath(); c.moveTo(256, 480);
+  c.bezierCurveTo(70, 350, 0, 220, 40, 120); c.bezierCurveTo(90, 10, 220, 20, 256, 110);
+  c.bezierCurveTo(292, 20, 422, 10, 472, 120); c.bezierCurveTo(512, 220, 442, 350, 256, 480);
+  c.fill();
+  c.save(); c.beginPath(); c.arc(256, 225, 132, 0, 7); c.clip();
+  c.drawImage(face, 95, 20, 450, 450, 106, 75, 300, 300);
+  c.restore();
+  c.strokeStyle = '#ffffff'; c.lineWidth = 12; c.beginPath(); c.arc(256, 225, 132, 0, 7); c.stroke();
+  return print;
+}
+const DANCE_SPOT = [-10.3, 19.6, 1.3];
+const dancerLook = { ...LOOKS.raphael, clothes: { ...LOOKS.raphael.clothes, print: heartPrint(mugshot(LOOKS.lea, '#ffffff', false)) } };
+const dancer = npc('Raphaël Glucksmann', ...DANCE_SPOT, DANCE_SPOT, dancerLook, self => talk(self.name, ['Heyyyy Macarena !']));
+{
+  // The stock arms have no elbow: two-bone arms reach for a target hand position instead.
+  const BONE = 0.3, DOWN = new THREE.Vector3(0, -1, 0), skin = mat(LOOKS.raphael.face.skin), sleeve = fabric('#fbfbf8');
+  const limbs = dancer.arms.map((arm, i) => {
+    for (const part of arm.children) part.visible = false;
+    const side = SIDES[i], shoulder = group(side * 0.265, 1.2, 0, 0, dancer.root), upper = group(0, 0, 0, 0, shoulder);
+    ball(0.09, sleeve, 0, 0, 0, upper);
+    tube(0.09, 0.083, 0.15, sleeve, 0, -0.075, 0, upper);
+    mesh(new THREE.CapsuleGeometry(0.064, BONE - 0.06, 6, 12), skin, 0, -BONE / 2, 0, upper);
+    const elbow = group(0, -BONE, 0, 0, upper);
+    mesh(new THREE.CapsuleGeometry(0.058, BONE - 0.06, 6, 12), skin, 0, -BONE / 2, 0, elbow);
+    ball(1, skin, 0, -BONE - 0.02, 0, elbow).scale.set(0.045, 0.07, 0.055);
+    return { side, shoulder, upper, elbow };
+  });
+  const reach = new THREE.Vector3(), bend = new THREE.Vector3(), joint = new THREE.Vector3(), local = new THREE.Quaternion();
+  function aim({ shoulder, upper, elbow }, hand, pole) {
+    reach.subVectors(hand, shoulder.position);
+    const distance = THREE.MathUtils.clamp(reach.length(), 0.05, 2 * BONE - 0.001);
+    reach.normalize();
+    bend.copy(pole).addScaledVector(reach, -pole.dot(reach)).normalize();
+    joint.copy(shoulder.position).addScaledVector(reach, distance / 2).addScaledVector(bend, Math.sqrt(BONE ** 2 - (distance / 2) ** 2));
+    upper.quaternion.setFromUnitVectors(DOWN, joint.clone().sub(shoulder.position).normalize());
+    const forearm = reach.clone().multiplyScalar(distance).add(shoulder.position).sub(joint).normalize();
+    elbow.quaternion.setFromUnitVectors(DOWN, forearm.applyQuaternion(local.copy(upper.quaternion).invert()));
+  }
+  // Hand target and elbow direction for each move, for the arm on the +x side (mirrored for the other one).
+  const MOVES = [
+    [[0.2, 1.2, 0.58], [0.3, -1, 0]], // arm forward, palm down
+    [[0.18, 1.24, 0.58], [0.3, -1, 0]], // palm up
+    [[-0.2, 1.24, 0.16], [0.6, -1, 0.3]], // hand on the opposite shoulder
+    [[0.12, 1.8, -0.2], [1, 0.2, 0.2]], // hand behind the head
+    [[-0.1, 0.9, 0.2], [1, -0.4, 0.4]], // hand on the opposite hip
+    [[0.2, 0.9, -0.08], [1, 0, -0.3]] // hand on the hip
+  ].map(([hand, pole]) => [new THREE.Vector3(...hand), new THREE.Vector3(...pole)]);
+  const BEAT = 0.55, hand = new THREE.Vector3(), pole = new THREE.Vector3();
+  dancer.pose = time => {
+    const beats = time / BEAT, cycle = Math.floor(beats / 16), beat = beats - cycle * 16;
+    for (const [i, limb] of limbs.entries()) {
+      // Each arm takes the next move every two beats, the right one first; beats 12 to 15 are for the hips.
+      const move = beat < i ? 5 : Math.min(5, Math.floor((beat - i) / 2)), since = beat < i ? 9 : beat - i - 2 * move;
+      const [fromHand, fromPole] = MOVES[(move + 5) % 6], [toHand, toPole] = MOVES[move], t = smoothstep(since, 0, 0.45);
+      hand.lerpVectors(fromHand, toHand, t);
+      pole.lerpVectors(fromPole, toPole, t);
+      hand.x *= limb.side; pole.x *= limb.side;
+      aim(limb, hand, pole);
+    }
+    const sway = smoothstep(beat, 11.5, 12.5) * (1 - smoothstep(beat, 14.6, 15));
+    dancer.root.rotation.z = Math.sin(beats * Math.PI) * 0.07 * sway;
+    dancer.root.position.y = Math.abs(Math.sin(beats * Math.PI)) * 0.025 + Math.sin(Math.PI * smoothstep(beat, 15, 15.9)) * 0.2;
+    // "Eh, Macarena!": a hop and a quarter turn at the end of each round.
+    dancer.root.rotation.y = DANCE_SPOT[2] - (cycle % 4 + smoothstep(beat, 15, 15.9)) * Math.PI / 2;
+  };
+}
+
 const knock = interactive(SHED.x, 1.3, SHED.front, 'Frapper à la porte de la cabane', () => {
   if (found.size < Object.keys(ITEMS).length) {
     return talk('La cabane', ['Fermée de l\'intérieur. Une voix étouffée semble répéter un texte.', 'Pas de réponse. Mieux vaut revenir avec des preuves : il faut réunir les cinq indices.']);
@@ -3462,7 +3575,6 @@ let playing = false, yaw = 0, pitch = 0, dragging = false, target = null;
 const keys = new Set();
 camera.position.set(0, EYE_HEIGHT, 21);
 
-const touchScreen = matchMedia('(pointer: coarse)').matches;
 document.body.classList.toggle('touch', touchScreen);
 
 // Reacts on contact: browsers fire no click while another finger holds the joystick.
